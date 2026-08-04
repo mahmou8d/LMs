@@ -13,7 +13,8 @@ cloudinary.config({
 });
 iniSocketServer(server);
 // create server
-server.listen(process.env.PORT, () => {
+const PORT = Number(process.env.PORT) || 8000;
+server.listen(PORT, () => {
   console.log(`Server is running on port ${process.env.PORT}`);
   connectDB();
 });

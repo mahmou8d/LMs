@@ -17,9 +17,23 @@ app.use(express.json({ limit: "50mb" }));
 // cookie parser
 app.use(cookieParser());
 // cors => cross origin resource sharing
+// cors => cross origin resource sharing
+let allowedOrigins: string[] = ["http://localhost:3000"];
+if (process.env.ORIGIN) {
+  try {
+    if (process.env.ORIGIN.startsWith("[")) {
+      allowedOrigins = JSON.parse(process.env.ORIGIN);
+    } else {
+      allowedOrigins = process.env.ORIGIN.split(",").map((o) => o.trim());
+    }
+  } catch (e) {
+    allowedOrigins = [process.env.ORIGIN];
+  }
+}
+
 app.use(
   cors({
-    origin: ["http://localhost:3000"],
+    origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
     allowedHeaders: ["Content-Type", "Authorization"],

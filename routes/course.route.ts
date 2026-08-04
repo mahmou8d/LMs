@@ -33,7 +33,7 @@ courseRoute.put(
   editCourse,
 );
 
-courseRoute.get("/create-course/:id", getSingleCourse);
+courseRoute.get("/get-course/:id", getSingleCourse);
 
 courseRoute.get("/get-courses", getAllCourses);
 

@@ -50,26 +50,32 @@ interface ICourse extends Document {
   purchased: number;
 }
 
-const reviewSchema = new Schema<IReview>({
-  user: Object,
-  rating: {
-    type: Number,
-    required: true,
+const reviewSchema = new Schema<IReview>(
+  {
+    user: Object,
+    rating: {
+      type: Number,
+      required: true,
+    },
+    comment: String,
+    commentReplies: [Object],
   },
-  comment: String,
-  commentReplies: [Object],
-});
+  { timestamps: true },
+);
 
 const linkSchema = new Schema<ILink>({
   title: String,
   url: String,
 });
 
-const commentShema = new Schema<IComment>({
-  user: Object,
-  question: String,
-  questionReplies: [Object],
-});
+const commentShema = new Schema<IComment>(
+  {
+    user: Object,
+    question: String,
+    questionReplies: [Object],
+  },
+  { timestamps: true },
+);
 
 const courseDataSchema = new Schema<ICourseData>({
   title: String,
@@ -96,7 +102,7 @@ const courseSchema = new Schema<ICourse>(
     },
     categories: {
       type: String,
-      required: true,
+      default: "",
     },
     price: {
       type: Number,

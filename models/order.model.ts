@@ -3,7 +3,7 @@ import mongoose,{Document,Model,Schema} from "mongoose";
 export interface IOrder extends Document{
     courseId:string;
     userId:string;
-    payment_info:string;
+    payment_info:any;
 }
 
 const orderSchema = new Schema<IOrder>({
@@ -16,7 +16,7 @@ const orderSchema = new Schema<IOrder>({
         required: true,
     },
     payment_info: {
-        type: String,
+        type: Object,
         // required: true,
     },
 }, {

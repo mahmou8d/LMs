@@ -29,6 +29,7 @@ export const uploadCourse = CatchAsyncError(
       if (!data.rating) data.rating = 0;
       if (!data.purchased) data.purchased = 0;
       if (!data.level) data.level = "Beginner";
+      if (!data.categories) data.categories = "";
 
       const thumbnail = data.thumbnail;
       if (thumbnail && typeof thumbnail === "string") {
@@ -144,10 +145,10 @@ export const getAllCourses = CatchAsyncError(
 export const getCourseByUser = CatchAsyncError(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const userCourseList = req.user?.course;
+      const userCourseList = req.user?.courses;
       const courseId = req.params.id;
-      const courseExist = userCourseList.find(
-        (course: any) => course.toString() === courseId,
+      const courseExist = userCourseList?.find(
+        (course: any) => course.courseId.toString() === courseId,
       );
       if (!courseExist) {
         return next(
@@ -240,9 +241,12 @@ export const addAnswer = CatchAsyncError(
       const newAnswer: any = {
         user: req.user,
         answer,
+        createAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       question.questionReplies?.push(newAnswer);
 
+      course?.markModified("courseData");
       await course?.save();
       if (req.user?._id === question.user._id) {
         await NotificationModel.create({
@@ -289,10 +293,10 @@ interface IAddReviewData {
 export const addReview = CatchAsyncError(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const userCourseList = req.user?.course;
+      const userCourseList = req.user?.courses;
       const courseId = req.params.id;
       const courseExist = userCourseList?.some(
-        (course: any) => course.toString() === courseId.toString(),
+        (course: any) => course.courseId.toString() === courseId.toString(),
       );
       if (!courseExist) {
         return next(
@@ -305,7 +309,7 @@ export const addReview = CatchAsyncError(
       const newReview: any = {
         user: req.user,
         rating,
-        review: review,
+        comment: review,
       };
       course?.reviews.push(newReview);
       let avg = 0;
@@ -316,6 +320,19 @@ export const addReview = CatchAsyncError(
         course.rating = avg / course.reviews.length;
       }
       await course?.save();
+
+      await redis.set(
+        courseId,
+        JSON.stringify(course),
+        "EX",
+        60 * 60 * 24 * 30,
+      );
+
+      await NotificationModel.create({
+        userId: String(req.user?._id),
+        title: "new review recived",
+        message: `${req.user?.name} added a review to ${course?.name}`,
+      });
       res.status(200).json({
         success: true,
         course,
@@ -346,12 +363,21 @@ export const addReplyToReview = CatchAsyncError(
       const replyData: any = {
         user: req.user,
         comment,
+        createdAt: new Date().toISOString(),
       };
       if (!review.commentReplies) {
         review.commentReplies = [];
       }
       review.commentReplies?.push(replyData);
+
+      course?.markModified("reviews");
       await course?.save();
+      await redis.set(
+        courseId,
+        JSON.stringify(course),
+        "EX",
+        60 * 60 * 24 * 30,
+      );
       res.status(200).json({
         success: true,
         course,

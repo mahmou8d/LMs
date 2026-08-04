@@ -35,6 +35,8 @@ const limiter = rateLimit({
   // store: ... , // Redis, Memcached, etc. See below.
 });
 
+app.use(limiter);
+
 // routes
 app.use(
   "/api/v1",
@@ -60,5 +62,4 @@ app.use("*", (req: Request, res: Response, next: NextFunction) => {
   next(err);
 });
 
-app.use(limiter);
 app.use(ErrorMiddleware);

@@ -36,7 +36,7 @@ RUN npm install --omit=dev
 COPY --from=builder /app/dist ./dist
 
 # Expose the application port
-EXPOSE 8000
+EXPOSE 8080
 
 # Start the Node.js server
 CMD ["node", "dist/server.js"]

@@ -18,7 +18,7 @@ app.use(express.json({ limit: "50mb" }));
 app.use(cookieParser());
 
 // ── CORS ───────────────────────────────────────────────────────────────────
-let allowedOrigins: string[] = ["http://localhost:3000"];
+let allowedOrigins: string[] = ["https://lms-production-fe41.up.railway.app"];
 if (process.env.ORIGIN) {
   try {
     if (process.env.ORIGIN.startsWith("[")) {

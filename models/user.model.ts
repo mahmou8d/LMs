@@ -63,6 +63,9 @@ userSchema.pre<IUser>("save", async function (this: IUser) {
     if (!this.isModified("password")) {
         return;
     }
+    if (!this.password) {
+        return;
+    }
 
     try {
         this.password = await bcrypt.hash(this.password, 10);

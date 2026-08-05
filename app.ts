@@ -18,7 +18,10 @@ app.use(express.json({ limit: "50mb" }));
 app.use(cookieParser());
 
 // ── CORS ───────────────────────────────────────────────────────────────────
-let allowedOrigins: string[] = ["https://front-lms-five.vercel.app"];
+let allowedOrigins = [
+  "http://localhost:3000",
+  "https://front-lms-five.vercel.app",
+];
 if (process.env.ORIGIN) {
   try {
     if (process.env.ORIGIN.startsWith("[")) {

@@ -23,7 +23,7 @@ userRoute.post("/activate-user", activateUser);
 
 userRoute.post("/login", loginUser);
 
-userRoute.get("/logout", isAuthenticated, logoutUser);
+userRoute.post("/logout", isAuthenticated, logoutUser);
 
 userRoute.get("/refresh", updateAccessToken, (req: Request, res: Response) => {
   res.status(200).json({

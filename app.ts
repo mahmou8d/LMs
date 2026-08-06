@@ -12,7 +12,7 @@ import analyticsRoute from "./routes/analytics.route";
 import layoutRoute from "./routes/layout.route";
 
 export const app = express();
-
+app.set("trust proxy", 1);
 // ── Body & Cookie parser ───────────────────────────────────────────────────
 app.use(express.json({ limit: "50mb" }));
 app.use(cookieParser());

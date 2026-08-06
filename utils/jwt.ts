@@ -18,24 +18,28 @@ const refreshTokenExpire = parseInt(
   (process.env.REFRESH_TOKEN_EXPIRE as string) || "3",
 );
 
-// ✅ تحديد البيئة
-const isProduction = process.env.NODE_ENV === "production";
+// ✅ دالة تقرأ NODE_ENV في وقت الاستدعاء وليس وقت التحميل
+const getIsProduction = () => process.env.NODE_ENV === "production";
 
-export const accessTokenOptions: ITokenOptions = {
+export const getAccessTokenOptions = (): ITokenOptions => ({
   expires: new Date(Date.now() + accessTokenExpire * 60 * 60 * 1000),
   httpOnly: true,
-  sameSite: isProduction ? "none" : "lax", // ✅ "lax" في development
-  secure: isProduction, // ✅ true في production فقط
+  sameSite: getIsProduction() ? "none" : "lax",
+  secure: getIsProduction(),
   maxAge: accessTokenExpire * 60 * 60 * 1000,
-};
+});
 
-export const refreshTokenOptions: ITokenOptions = {
+export const getRefreshTokenOptions = (): ITokenOptions => ({
   expires: new Date(Date.now() + refreshTokenExpire * 24 * 60 * 60 * 1000),
   httpOnly: true,
-  sameSite: isProduction ? "none" : "lax", // ✅ "lax" في development
-  secure: isProduction, // ✅ true في production فقط
+  sameSite: getIsProduction() ? "none" : "lax",
+  secure: getIsProduction(),
   maxAge: refreshTokenExpire * 24 * 60 * 60 * 1000,
-};
+});
+
+// ✅ الاحتفاظ بالـ exports القديمة للتوافق مع الكود الموجود
+export const accessTokenOptions: ITokenOptions = getAccessTokenOptions();
+export const refreshTokenOptions: ITokenOptions = getRefreshTokenOptions();
 
 export const sentToken = (user: IUser, statusCodes: number, res: Response) => {
   const accessToken = user.SignAccessToken();
@@ -44,9 +48,9 @@ export const sentToken = (user: IUser, statusCodes: number, res: Response) => {
   // ✅ حفظ في Redis لمدة 7 أيام
   redis.set(user._id.toString(), JSON.stringify(user), "EX", 604800);
 
-  // ✅ إرسال الـ cookies
-  res.cookie("access_token", accessToken, accessTokenOptions);
-  res.cookie("refresh_token", refreshToken, refreshTokenOptions);
+  // ✅ إرسال الـ cookies مع options محدّثة في وقت الاستدعاء
+  res.cookie("access_token", accessToken, getAccessTokenOptions());
+  res.cookie("refresh_token", refreshToken, getRefreshTokenOptions());
 
   res.status(statusCodes).json({
     success: true,

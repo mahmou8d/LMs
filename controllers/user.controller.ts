@@ -11,6 +11,8 @@ import {
   accessTokenOptions,
   refreshTokenOptions,
   sentToken,
+  getAccessTokenOptions,
+  getRefreshTokenOptions,
 } from "../utils/jwt";
 import { redis } from "../utils/redis";
 import {
@@ -149,12 +151,12 @@ export const logoutUser = CatchAsyncError(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       res.cookie("access_token", "", {
-        ...accessTokenOptions,
+        ...getAccessTokenOptions(),
         maxAge: 0,
         expires: new Date(0),
       });
       res.cookie("refresh_token", "", {
-        ...refreshTokenOptions,
+        ...getRefreshTokenOptions(),
         maxAge: 0,
         expires: new Date(0),
       });
@@ -202,8 +204,8 @@ export const updateAccessToken = CatchAsyncError(
       );
       req.user = session;
       (req as any).accessToken = accessToken;
-      res.cookie("access_token", accessToken, accessTokenOptions);
-      res.cookie("refresh_token", refreshToken, refreshTokenOptions);
+      res.cookie("access_token", accessToken, getAccessTokenOptions());
+      res.cookie("refresh_token", refreshToken, getRefreshTokenOptions());
       await redis.set(
         session._id.toString(),
         JSON.stringify(session),

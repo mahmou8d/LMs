@@ -9,6 +9,7 @@ interface ITokenOptions {
   secure?: boolean;
   sameSite: "lax" | "strict" | "none" | undefined;
   maxAge: number;
+  partitioned?: boolean;
 }
 
 const accessTokenExpire = parseInt(
@@ -27,6 +28,7 @@ export const getAccessTokenOptions = (): ITokenOptions => ({
   sameSite: getIsProduction() ? "none" : "lax",
   secure: getIsProduction(),
   maxAge: accessTokenExpire * 60 * 60 * 1000,
+  partitioned: getIsProduction(),
 });
 
 export const getRefreshTokenOptions = (): ITokenOptions => ({
@@ -35,6 +37,7 @@ export const getRefreshTokenOptions = (): ITokenOptions => ({
   sameSite: getIsProduction() ? "none" : "lax",
   secure: getIsProduction(),
   maxAge: refreshTokenExpire * 24 * 60 * 60 * 1000,
+  partitioned: getIsProduction(),
 });
 
 // ✅ الاحتفاظ بالـ exports القديمة للتوافق مع الكود الموجود

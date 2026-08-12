@@ -43,7 +43,7 @@ export const uploadCourse = CatchAsyncError(
       }
       createCourse(data, res, next);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -79,14 +79,14 @@ export const editCourse = CatchAsyncError(
       const course = await CourseModel.findByIdAndUpdate(
         courseId,
         { $set: data },
-        { new: true },
+        { new: true }, // returns the updated document
       );
       res.status(200).json({
         success: true,
         course,
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -112,7 +112,7 @@ export const getSingleCourse = CatchAsyncError(
         });
       }
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -121,23 +121,24 @@ export const getAllCourses = CatchAsyncError(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const isCacheExist = await redis.get("allCourses");
-      // if (isCacheExist) {
-      //   const course = JSON.parse(isCacheExist);
-      //   return res.status(200).json({
-      //     success: true,
-      //     course,
-      //   });
-      // } else {
-      const courses = await CourseModel.find().select(
-        "-courseData.videoUrl -courseData.suggestion -courseData.questions -courseData.links",
-      );
-      res.status(200).json({
-        success: true,
-        courses,
-      });
+      if (isCacheExist) {
+        const course = JSON.parse(isCacheExist);
+        return res.status(200).json({
+          success: true,
+          course,
+        });
+      } else {
+        const courses = await CourseModel.find().select(
+          "-courseData.videoUrl -courseData.suggestion -courseData.questions -courseData.links",
+        );
+        res.status(200).json({
+          success: true,
+          courses,
+        });
+      }
     } catch (error: any) {
       // }
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -152,7 +153,7 @@ export const getCourseByUser = CatchAsyncError(
       );
       if (!courseExist) {
         return next(
-          new ErrorHandler("You are not authorized to access this course", 400),
+          new ErrorHandler("You are not authorized to access this course", 500),
         );
       }
       const course = await CourseModel.findById(courseId);
@@ -162,7 +163,7 @@ export const getCourseByUser = CatchAsyncError(
         content,
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -186,7 +187,7 @@ export const addQuestion = CatchAsyncError(
         (content: any) => content._id.toString() === contentId,
       );
       if (!courseContent) {
-        return next(new ErrorHandler("Invalid content id", 400));
+        return next(new ErrorHandler("Invalid content id", 500));
       }
       const newQuestion: any = {
         user: req.user,
@@ -205,7 +206,7 @@ export const addQuestion = CatchAsyncError(
         course,
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -222,22 +223,27 @@ export const addAnswer = CatchAsyncError(
     try {
       const { answer, contentId, courseId, questionId }: IAddAnsuwerData =
         req.body as IAddAnsuwerData;
-      const course = await CourseModel.findById(courseId);
+
       if (!mongoose.Types.ObjectId.isValid(contentId)) {
         return next(new ErrorHandler("Invalid content id", 400));
       }
+
+      const course = await CourseModel.findById(courseId);
+
       const courseContent = course?.courseData.find(
         (content: any) => content._id.toString() === contentId,
       );
       if (!courseContent) {
         return next(new ErrorHandler("Invalid content id", 400));
       }
+
       const question = courseContent.questions.find(
         (question: any) => question._id.toString() === questionId,
       );
       if (!question) {
         return next(new ErrorHandler("Invalid question id", 400));
       }
+
       const newAnswer: any = {
         user: req.user,
         answer,
@@ -246,9 +252,10 @@ export const addAnswer = CatchAsyncError(
       };
       question.questionReplies?.push(newAnswer);
 
-      course?.markModified("courseData");
-      await course?.save();
-      if (req.user?._id === question.user._id) {
+      course?.markModified("courseData"); // updata schema inner schema
+      await course?.save(); // updata schema
+
+      if (req.user?._id.toString() === question.user._id.toString()) {
         await NotificationModel.create({
           userId: String(req.user?._id),
           title: "new question reply received",
@@ -256,13 +263,10 @@ export const addAnswer = CatchAsyncError(
         });
       } else {
         const data = {
-          name: req.user?.name,
+          name: question.user.name,
           title: courseContent.title,
         };
-        const html = await ejs.renderFile(
-          path.join(__dirname, "../mails/question.reply.ejs"),
-          data,
-        );
+
         try {
           await sendEmail({
             email: question.user.email,
@@ -271,15 +275,16 @@ export const addAnswer = CatchAsyncError(
             data,
           });
         } catch (error: any) {
-          return next(new ErrorHandler(error.message, 400));
+          return next(new ErrorHandler(error.message, 500));
         }
       }
+
       res.status(200).json({
         success: true,
         course,
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -338,7 +343,7 @@ export const addReview = CatchAsyncError(
         course,
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -358,7 +363,7 @@ export const addReplyToReview = CatchAsyncError(
         (review: any) => review._id.toString() === reviewId,
       );
       if (!review) {
-        return next(new ErrorHandler("Invalid review id", 400));
+        return next(new ErrorHandler("Invalid review id", 500));
       }
       const replyData: any = {
         user: req.user,
@@ -383,7 +388,7 @@ export const addReplyToReview = CatchAsyncError(
         course,
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -394,7 +399,7 @@ export const getAllCoursesAdmin = CatchAsyncError(
     try {
       getAllCoursesService(res);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -406,7 +411,7 @@ export const deleteCousre = CatchAsyncError(
       const { id } = req.params;
       const course = await CourseModel.findById(id);
       if (!course) {
-        return next(new ErrorHandler("course not found", 400));
+        return next(new ErrorHandler("course not found", 500));
       }
       await course.deleteOne();
       await redis.del(id);
@@ -414,7 +419,7 @@ export const deleteCousre = CatchAsyncError(
         .status(200)
         .json({ success: true, message: "course deleted successfully" });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -424,7 +429,7 @@ export const generateVideoUrl = CatchAsyncError(
     try {
       const { videoId } = req.body;
       const response = await axios.post(
-        `https://dev.vdocipher.com/api/videos/${videoId}/otp`,
+        `https://dev.vdocipher.com/api/videos/${videoId}/otp`, // host video (hidden) videos
         { ttl: 60 * 60 * 24 * 30 },
         {
           headers: {
@@ -436,7 +441,7 @@ export const generateVideoUrl = CatchAsyncError(
       );
       res.json(response.data);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );

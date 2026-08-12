@@ -10,7 +10,7 @@ export const createLayout = CatchAsyncError(
       const { type } = req.body;
       const isTypeExist = await LayoutModel.findOne({ type });
       if (isTypeExist) {
-        return next(new ErrorHandler(`${type} Layout already exist`, 400));
+        return next(new ErrorHandler(`${type} Layout already exist`, 500));
       }
       if (type === "Banner") {
         const { image, title, subtitle } = req.body;
@@ -31,25 +31,21 @@ export const createLayout = CatchAsyncError(
       }
       if (type === "FAQ") {
         const faq = req.body.faq || req.body.feq;
-        const faqItems = await Promise.all(
-          faq.map((item: any) => {
-            return {
-              question: String(item.question),
-              answer: String(item.answer),
-            };
-          }),
-        );
+        const faqItems = faq.map((item: any) => {
+          return {
+            question: String(item.question),
+            answer: String(item.answer),
+          };
+        });
         await LayoutModel.create({ type: "FAQ", faq: faqItems });
       }
       if (type === "Categories") {
         const { categories } = req.body;
-        const categoriesItems = await Promise.all(
-          categories.map((item: any) => {
-            return {
-              title: String(item.title),
-            };
-          }),
-        );
+        const categoriesItems = categories.map((item: any) => {
+          return {
+            title: String(item.title),
+          };
+        });
         await LayoutModel.create({
           type: "Categories",
           categories: categoriesItems,
@@ -60,7 +56,7 @@ export const createLayout = CatchAsyncError(
         message: "Layout created successfully",
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -78,6 +74,7 @@ export const editLayout = CatchAsyncError(
 
         if (image) {
           if (!image.startsWith("http")) {
+            // if updata image base64 string new else URL
             if (bannerDate?.banner?.image?.public_id) {
               await cloudinary.v2.uploader.destroy(
                 bannerDate.banner.image.public_id,
@@ -111,14 +108,13 @@ export const editLayout = CatchAsyncError(
       if (type === "FAQ") {
         const faq = req.body.faq || req.body.feq;
         const FaqItems = await LayoutModel.findOne({ type: "FAQ" });
-        const faqItems = await Promise.all(
-          faq.map((item: any) => {
-            return {
-              question: String(item.question),
-              answer: String(item.answer),
-            };
-          }),
-        );
+        const faqItems = faq.map((item: any) => {
+          return {
+            question: String(item.question),
+            answer: String(item.answer),
+          };
+        });
+
         if (FaqItems) {
           await LayoutModel.findByIdAndUpdate(FaqItems._id, {
             type: "FAQ",
@@ -134,13 +130,12 @@ export const editLayout = CatchAsyncError(
       if (type === "Categories") {
         const { categories } = req.body;
         const categoryDate = await LayoutModel.findOne({ type: "Categories" });
-        const categoriesItems = await Promise.all(
-          categories.map((item: any) => {
-            return {
-              title: String(item.title),
-            };
-          }),
-        );
+        const categoriesItems = categories.map((item: any) => {
+          return {
+            title: String(item.title),
+          };
+        });
+
         if (categoryDate) {
           await LayoutModel.findByIdAndUpdate(categoryDate._id, {
             type: "Categories",
@@ -158,7 +153,7 @@ export const editLayout = CatchAsyncError(
         message: "Layout updated successfully",
       });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );

@@ -34,7 +34,7 @@ export const registrationUser = CatchAsyncError(
       const { name, email, password }: IRegistrationBody = req.body;
       const isEmailExist = await userModel.findOne({ email });
       if (isEmailExist) {
-        return next(new ErrorHandler("Email already exist", 400));
+        return next(new ErrorHandler("Email already exist", 500));
       }
       const user: IRegistrationBody = {
         name,
@@ -64,10 +64,10 @@ export const registrationUser = CatchAsyncError(
           activationToken: activationToken.token,
         });
       } catch (error: any) {
-        return next(new ErrorHandler(error.message, 400));
+        return next(new ErrorHandler(error.message, 500));
       }
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -114,7 +114,7 @@ export const activateUser = CatchAsyncError(
       const user = await userModel.create({ name, email, password });
       res.status(201).json({ success: true });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -130,19 +130,19 @@ export const loginUser = CatchAsyncError(
     try {
       const { email, password } = req.body as ILoginRequest;
       if (!email || !password) {
-        return next(new ErrorHandler("Please enter email and password", 400));
+        return next(new ErrorHandler("Please enter email and password", 500));
       }
       const user = await userModel.findOne({ email }).select("+password");
       if (!user) {
-        return next(new ErrorHandler("Invalid email or password", 400));
+        return next(new ErrorHandler("Invalid email or password", 500));
       }
       const isMatch = await user.comparePassword(password);
       if (!isMatch) {
-        return next(new ErrorHandler("Invalid email or password", 400));
+        return next(new ErrorHandler("Invalid email or password", 500));
       }
       sentToken(user, 200, res);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -164,7 +164,7 @@ export const logoutUser = CatchAsyncError(
       redis.del(userId.toString());
       res.status(200).json({ success: true, message: "Logout successfully" });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -183,12 +183,12 @@ export const updateAccessToken = CatchAsyncError(
         process.env.REFRESH_TOKEN as string,
       ) as JwtPayload;
       if (!decoded) {
-        return next(new ErrorHandler("Could not refresh token", 400));
+        return next(new ErrorHandler("Could not refresh token", 500));
       }
       const user = await redis.get(decoded._id);
       if (!user) {
         return next(
-          new ErrorHandler("please login to access this resource!", 400),
+          new ErrorHandler("please login to access this resource!", 500),
         );
       }
       const session = JSON.parse(user);
@@ -226,7 +226,7 @@ export const getUserInfo = CatchAsyncError(
       const user = req.user?._id;
       getUserById(user, res);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -257,7 +257,7 @@ export const socialAuth = CatchAsyncError(
         sentToken(newUser, 200, res);
       }
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -283,7 +283,7 @@ export const updateUserInfo = CatchAsyncError(
       await redis.set(userId.toString(), JSON.stringify(user));
       res.status(200).json({ success: true, user });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -299,23 +299,23 @@ export const updatePassword = CatchAsyncError(
     try {
       const { oldPassword, newPassword } = req.body as IUpdatePassword;
       if (!oldPassword || !newPassword) {
-        return next(new ErrorHandler("Please enter old and new password", 400));
+        return next(new ErrorHandler("Please enter old and new password", 500));
       }
       const userId = req.user._id;
       const user = await userModel.findById(userId).select("+password");
       if (!user?.password) {
-        return next(new ErrorHandler("invalid user", 400));
+        return next(new ErrorHandler("invalid user", 500));
       }
       const isPasswordMatch = await user?.comparePassword(oldPassword);
       if (!isPasswordMatch) {
-        return next(new ErrorHandler("Invalid old password", 400));
+        return next(new ErrorHandler("Invalid old password", 500));
       }
       user.password = newPassword;
       await user.save();
       await redis.set(userId.toString(), JSON.stringify(user));
       res.status(200).json({ success: true, user });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -356,7 +356,7 @@ export const updateProfilePicture = CatchAsyncError(
       await redis.set(userId.toString(), JSON.stringify(user));
       res.status(200).json({ success: true, user });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -367,7 +367,7 @@ export const getAllUsers = CatchAsyncError(
     try {
       getAllUsersService(res);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -379,7 +379,7 @@ export const updateUserRole = CatchAsyncError(
       const { id, role } = req.body;
       updateUserRoleService(res, id, role);
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );
@@ -391,7 +391,7 @@ export const deleteUser = CatchAsyncError(
       const { id } = req.params;
       const user = await userModel.findById(id);
       if (!user) {
-        return next(new ErrorHandler("User not found", 400));
+        return next(new ErrorHandler("User not found", 500));
       }
       await user.deleteOne({ id });
       await redis.del(id);
@@ -399,7 +399,7 @@ export const deleteUser = CatchAsyncError(
         .status(200)
         .json({ success: true, message: "User deleted successfully" });
     } catch (error: any) {
-      return next(new ErrorHandler(error.message, 400));
+      return next(new ErrorHandler(error.message, 500));
     }
   },
 );

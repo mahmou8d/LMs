@@ -13,6 +13,7 @@ import { getAllCoursesService } from "../services/course.service";
 import { redis } from "../utils/redis";
 require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+
 export const createOrder = CatchAsyncError(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -23,7 +24,7 @@ export const createOrder = CatchAsyncError(
           const paymentIntent =
             await stripe.paymentIntents.retrieve(paymentIntentId);
           if (paymentIntent.status !== "succeeded") {
-            return next(new ErrorHandler("Invalid payment info", 400));
+            return next(new ErrorHandler("Invalid payment info", 500));
           }
         }
       }
@@ -33,7 +34,7 @@ export const createOrder = CatchAsyncError(
       );
       if (courseExistInUser) {
         return next(
-          new ErrorHandler("you have already purchased this course", 400),
+          new ErrorHandler("you have already purchased this course", 500),
         );
       }
       const course: any = await courseModel.findById(courseId);
@@ -106,7 +107,9 @@ export const sendStripePublishableKey = CatchAsyncError(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       res.status(200).json({
-        publishablekey: process.env.STRIPE_PUBLISHABLE_KEY || process.env.STRIPE_PUBLLISHABLE_KEY,
+        publishablekey:
+          process.env.STRIPE_PUBLISHABLE_KEY ||
+          process.env.STRIPE_PUBLLISHABLE_KEY,
       });
     } catch (error: any) {
       return next(new ErrorHandler(error.message, 500));

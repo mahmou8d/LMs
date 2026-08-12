@@ -9,7 +9,7 @@ import { updateAccessToken } from "../controllers/user.controller";
 const notificationRoute = express.Router();
 
 notificationRoute.get(
-  "/get-all-notification",
+  "/get-all-notifications",
   updateAccessToken,
   isAuthenticated,
   authorizeRoles("admin"),

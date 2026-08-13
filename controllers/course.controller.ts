@@ -81,6 +81,11 @@ export const editCourse = CatchAsyncError(
         { $set: data },
         { new: true }, // returns the updated document
       );
+
+      // Invalidate Redis caches
+      await redis.del(courseId);
+      await redis.del("allCourses");
+
       res.status(200).json({
         success: true,
         course,
